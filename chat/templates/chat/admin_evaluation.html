@@ -1,0 +1,34 @@
+{% extends "chat/admin_base.html" %}
+{% block title %}Evaluation{% endblock %}
+{% block head %}
+<style>
+  .comparison {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:1rem}
+  .comparison section {background:white;border:1px solid #ddd;padding:0 1rem;overflow-wrap:anywhere}
+  .comparison ul {padding-left:1.25rem}
+</style>
+{% endblock %}
+{% block content %}
+<h1>Saved evaluation results</h1>
+<p>Run completed <time datetime="{{ completed_at|date:'c' }}">{{ completed_at|date:"M j, Y, H:i T" }}</time></p>
+{% for result in results %}
+<article>
+  <h2>{{ result.question }}</h2>
+  <div class="comparison">
+    <section>
+      <h3>Chatbot answer</h3>
+      {% if result.error %}<p>Backend error ({{ result.error }})</p>{% else %}{{ result.answer|linebreaks }}{% endif %}
+      <h4>Cited sources</h4>
+      <ul>{% for source in result.sources %}<li>{{ source.title }} {{ source.url }}</li>{% empty %}<li>None returned</li>{% endfor %}</ul>
+    </section>
+    <section>
+      <h3>Expected facts</h3>
+      <ul>{% for item in result.expected_facts %}<li>{{ item.fact }}</li>{% endfor %}</ul>
+      <h4>Reference sources</h4>
+      <ul>{% for source in result.reference_sources %}<li>{{ source.url }}<blockquote>{{ source.evidence }}</blockquote></li>{% empty %}<li>None expected</li>{% endfor %}</ul>
+    </section>
+  </div>
+  <p><strong>Automated checks</strong> &mdash; {% if result.error %}Unavailable{% elif result.heuristic_pass %}Passed{% else %}Failed{% endif %}</p>
+  <p><strong>Manual review</strong> &mdash; {{ result.manual_review }}</p>
+</article>
+{% endfor %}
+{% endblock %}

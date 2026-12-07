@@ -87,3 +87,14 @@ settings for comparison. Model settings do not prove which fallback model ran or
 that vector retrieval succeeded; inspect runtime logs for fallback. Save the Git
 revision and report with manual findings. Re-run after corpus/model changes.
 No actual response accuracy result exists until a live run is reviewed.
+
+## Review saved results on the website
+
+Sign in as a staff user and select **Evaluation** from the dashboard, or visit
+`/dashboard/evaluation/`. The page reads the bundled `data/evaluation/report.json`
+snapshot. Opening it makes no backend calls. The bundled snapshot contains two answers from the deployed Relay chat endpoint on PythonAnywhere, scored locally against the committed appeal cases. The identifiers answer matches the reference excerpt. The deadline answer passes the automated checks but contradicts itself about the start date.
+
+To refresh the snapshot, run the live evaluator above against a disposable
+database, select the desired cases with `--case`, and write stdout to a temporary
+file. Review the answers and sources, then replace `data/evaluation/report.json`
+with the reviewed output and include it in the deployment.

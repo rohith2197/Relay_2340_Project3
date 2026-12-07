@@ -9,6 +9,7 @@ urlpatterns = [
     path("api/chat/", views.ask, name="ask"),
     path("health/", views.health, name="health"),
     path("dashboard/performance/", admin_views.performance, name="admin_performance"),
+    path("dashboard/evaluation/", admin_views.evaluation, name="admin_evaluation"),
     path("dashboard/logs/", admin_views.logs, name="admin_logs"),
     path("dashboard/knowledge/", knowledge_views.knowledge_base, name="admin_knowledge"),
 ]
