@@ -2,6 +2,8 @@
 
 Backend contract: answer(question: str, history: list[dict]) -> dict
 Return {"answer": "...", "sources": [{"title": "...", "url": "https://..."}]}.
+Optionally add "show_help": True when the backend could not answer, so the page
+shows how to reach a person.
 History is untrusted user input. Apply RAG grounding in the backend.
 """
 import inspect
@@ -54,4 +56,7 @@ def get_answer(question, history, *, disaster_type=None, phase=None, language="e
         for source in sources
     ):
         raise ValueError("Backend returned invalid sources.")
-    return {"answer": result["answer"], "sources": sources}
+    response = {"answer": result["answer"], "sources": sources}
+    if result.get("show_help") is True:
+        response["show_help"] = True
+    return response

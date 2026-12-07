@@ -66,6 +66,15 @@ const I18N = {
     genericErr: "Could not get an answer. Please try again.",
     invalidAnswer: "The server returned an invalid answer. Please try again.",
     checklistProgress: (done, total) => `${done} of ${total} steps checked`,
+    helpCard: {
+      title: "Talk to a person",
+      intro: "FEMA can answer questions about your situation directly:",
+      call: "Call the FEMA Helpline",
+      callHours: "7 a.m. to 11 p.m. Eastern, every day",
+      online: "Apply or check your case online",
+      visit: "Get in-person help at a Disaster Recovery Center",
+      visitLink: "Find a center near you",
+    },
     copyBtn: "Copy",
     copiedBtn: "Copied ✓",
     printBtn: "Print",
@@ -605,7 +614,57 @@ function renderFollowups() {
   followupsEl.hidden = false;
 }
 
-function addMessage(role, text, sources = []) {
+// Shown when Relay could not answer from its sources, so the user still has a
+// next step. Contact details come from the FEMA pages in the dataset.
+const HELP_CONTACTS = {
+  phone: "1-800-621-3362",
+  phoneHref: "tel:+18006213362",
+  onlineHref: "https://www.disasterassistance.gov/",
+  onlineText: "DisasterAssistance.gov",
+  visitHref: "https://www.fema.gov/drc",
+};
+
+function buildHelpCard() {
+  const copy = t().helpCard || I18N.en.helpCard;
+  const card = document.createElement("aside");
+  card.className = "help-card";
+  card.setAttribute("aria-label", copy.title);
+
+  const title = document.createElement("p");
+  title.className = "help-title";
+  title.textContent = copy.title;
+  const intro = document.createElement("p");
+  intro.className = "help-intro";
+  intro.textContent = copy.intro;
+
+  const list = document.createElement("ul");
+  const addItem = (label, href, linkText, note, external) => {
+    const item = document.createElement("li");
+    const labelEl = document.createElement("span");
+    labelEl.className = "help-label";
+    labelEl.textContent = label;
+    const link = document.createElement("a");
+    link.href = href;
+    link.textContent = linkText;
+    if (external) { link.target = "_blank"; link.rel = "noopener noreferrer"; }
+    item.append(labelEl, link);
+    if (note) {
+      const noteEl = document.createElement("span");
+      noteEl.className = "help-note";
+      noteEl.textContent = note;
+      item.append(noteEl);
+    }
+    list.append(item);
+  };
+  addItem(copy.call, HELP_CONTACTS.phoneHref, HELP_CONTACTS.phone, copy.callHours, false);
+  addItem(copy.online, HELP_CONTACTS.onlineHref, HELP_CONTACTS.onlineText, "", true);
+  addItem(copy.visit, HELP_CONTACTS.visitHref, copy.visitLink, "", true);
+
+  card.append(title, intro, list);
+  return card;
+}
+
+function addMessage(role, text, sources = [], {showHelp = false} = {}) {
   const id = `m${++messageCount}`;
   const copy = t();
   const article = document.createElement("article");
@@ -631,6 +690,7 @@ function addMessage(role, text, sources = []) {
     content.append(renderMarkdown(text, cite));
     enhanceChecklists(content);
     article.append(content);
+    if (showHelp) article.append(buildHelpCard());
   } else {
     const content = document.createElement("p");
     content.textContent = text;
@@ -739,7 +799,7 @@ form.addEventListener("submit", async (event) => {
     try { data = await response.json(); } catch { throw new Error(copy.invalidServer); }
     if (!response.ok) throw new Error(data.error || copy.genericErr);
     if (typeof data.answer !== "string") throw new Error(copy.invalidAnswer);
-    addMessage("assistant", data.answer, data.sources || []);
+    addMessage("assistant", data.answer, data.sources || [], {showHelp: data.show_help === true});
     history.push({role: "user", content: question}, {role: "assistant", content: data.answer.slice(0, 12000)});
     history = history.slice(-20);
     if (printChatBtn) printChatBtn.hidden = false;

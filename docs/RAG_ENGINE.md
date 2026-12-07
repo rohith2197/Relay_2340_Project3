@@ -83,6 +83,7 @@ Vectors are keyed by `knowledge.Chunk.id`. `vector_store.sync()` embeds chunks t
 - The renderer builds DOM elements directly and never uses `innerHTML`, so model output cannot inject HTML or scripts. Raw tags show as plain text and `javascript:` links are not made clickable. The user's own messages are still shown exactly as typed.
 - `[n]` markers become small links that jump to and highlight the matching source.
 - Sources are a numbered list matching the markers, with the cited passage shown under each title.
+- **Talk to a person card.** When Relay can't answer from its sources (no match, or an uncited answer), `answer_question` adds `"show_help": true` to its result and the page shows a card with the FEMA Helpline (1-800-621-3362, 7 a.m. to 11 p.m. Eastern daily), DisasterAssistance.gov, and the Disaster Recovery Center locator (fema.gov/drc). These contacts come from the FEMA pages in the dataset. A declined (off-limits) request does not show the card.
 
 ## Knowledge base
 

@@ -261,13 +261,13 @@ class AnswerQuestionTests(KnowledgeBaseMixin, TestCase):
     def test_no_relevant_documents_skips_the_model(self):
         client = FakeClient()
         result, event = self.run_pipeline(client, "What is the best pizza topping?")
-        self.assertEqual(result, {"answer": NOT_FOUND_ANSWER, "sources": []})
+        self.assertEqual(result, {"answer": NOT_FOUND_ANSWER, "sources": [], "show_help": True})
         self.assertEqual(event["outcome"], "no_match")
         self.assertEqual(client.answer_calls, [])
 
     def test_uncited_answer_is_treated_as_ungrounded(self):
         result, event = self.run_pipeline(FakeClient([text("Appeals usually take 30 days.")]))
-        self.assertEqual(result, {"answer": NOT_FOUND_ANSWER, "sources": []})
+        self.assertEqual(result, {"answer": NOT_FOUND_ANSWER, "sources": [], "show_help": True})
         self.assertEqual(event["outcome"], "ungrounded")
 
     def test_model_refusal_returns_polite_decline(self):
@@ -307,6 +307,15 @@ class ChatIntegrationTests(KnowledgeBaseMixin, TestCase):
         self.assertEqual(body["answer"], "You can appeal. [1]")
         self.assertEqual(body["sources"][0]["title"], "How to appeal a FEMA decision")
         self.assertEqual(body["sources"][0]["snippet"], "you can appeal the decision")
+        self.assertNotIn("show_help", body)
+
+    def test_chat_endpoint_flags_unanswered_questions_for_the_help_card(self):
+        client = FakeClient()
+        with patch("rag.generation.get_client", return_value=client):
+            response = self.client.post("/api/chat/", json.dumps({"question": "What is the best pizza topping?"}),
+                                        content_type="application/json")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"answer": NOT_FOUND_ANSWER, "sources": [], "show_help": True})
 
 
 # ---------------------------------------------------------------------------
