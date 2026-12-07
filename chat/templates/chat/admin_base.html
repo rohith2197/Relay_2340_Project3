@@ -7,7 +7,7 @@
   {% block head %}{% endblock %}
   <style>
     body{font-family:system-ui,sans-serif;margin:0;color:#1d1d1f;background:#faf8f5}
-    header{display:flex;gap:1.5rem;align-items:center;padding:1rem 2rem;border-bottom:1px solid #ddd;background:#fff}
+    header{display:flex;flex-wrap:wrap;gap:1.5rem;align-items:center;padding:1rem 2rem;border-bottom:1px solid #ddd;background:#fff}
     header a{color:#1d1d1f;text-decoration:none}header a.active{font-weight:700;text-decoration:underline}
     main{max-width:960px;margin:0 auto;padding:1.5rem 2rem}
     table{width:100%;border-collapse:collapse;background:#fff;margin:1rem 0}
@@ -32,6 +32,7 @@
     <a href="{% url 'chat:admin_performance' %}" {% if request.resolver_match.url_name == 'admin_performance' %}class="active"{% endif %}>Performance</a>
     <a href="{% url 'chat:admin_logs' %}" {% if request.resolver_match.url_name == 'admin_logs' %}class="active"{% endif %}>Usage logs</a>
     <a href="{% url 'chat:admin_knowledge' %}" {% if request.resolver_match.url_name == 'admin_knowledge' %}class="active"{% endif %}>Knowledge Base</a>
+    <a href="{% url 'chat:admin_evaluation' %}" {% if request.resolver_match.url_name == 'admin_evaluation' %}aria-current="page" class="active"{% endif %}>Evaluation</a>
   </header>
   <main>{% block content %}{% endblock %}</main>
 </body>

@@ -1,0 +1,158 @@
+{
+  "results": [
+    {
+      "id": "appeal-identifiers",
+      "question": "What identifying numbers should be on each page of my FEMA appeal documents?",
+      "history": [],
+      "unsupported": false,
+      "reference_sources": [
+        {
+          "slug": "fema-appeals",
+          "file": "data/sources/fema_appeals.txt",
+          "url": "https://www.fema.gov/assistance/individual/after-applying/appeals",
+          "evidence": "you must include your FEMA application number and disaster number on every page."
+        }
+      ],
+      "expected_facts": [
+        {
+          "fact": "Include the FEMA application number.",
+          "any_keywords": [
+            "application number"
+          ]
+        },
+        {
+          "fact": "Include the disaster number on every page.",
+          "any_keywords": [
+            "disaster number"
+          ]
+        }
+      ],
+      "answer": "According to the FEMA appeal guidance, when submitting any documentation or information to FEMA, you must include your FEMA application number and disaster number on every page. [1]\n\nYour disaster number and application number are at the top of your FEMA letter, so save this information as you will need it later. [2]\n\nFollow the instructions in your denial letter, since it will list the specific documents needed for your appeal.",
+      "sources": [
+        {
+          "title": "FEMA: Disagreeing with FEMA's Decision (how to appeal)",
+          "url": "https://www.fema.gov/assistance/individual/after-applying/appeals",
+          "snippet": "you need help. If it's easier to just write a letter, that's fine too. Sending an appeal form or letter with your additional information is optional. When submitting any documentation or information to FEMA, you must include your FEMA application number and disaster number on every page. Ways to…"
+        },
+        {
+          "title": "FEMA: Understanding Your FEMA Letter",
+          "url": "https://www.fema.gov/assistance/individual/after-applying/understanding-letter",
+          "snippet": "money you are receiving and what documents you need to send if FEMA is missing information needed to move your application forward. What to Look For Read the whole letter carefully. The top things to look for in your FEMA letter are: - Your Disaster Number and Application Number will be at the top…"
+        }
+      ],
+      "checks": [
+        {
+          "kind": "keyword_heuristic",
+          "expected": "Include the FEMA application number.",
+          "passed": true,
+          "matched_keywords": [
+            "application number"
+          ]
+        },
+        {
+          "kind": "keyword_heuristic",
+          "expected": "Include the disaster number on every page.",
+          "passed": true,
+          "matched_keywords": [
+            "disaster number"
+          ]
+        },
+        {
+          "kind": "source_url_overlap",
+          "passed": true,
+          "expected_any_url": [
+            "https://www.fema.gov/assistance/individual/after-applying/appeals"
+          ]
+        }
+      ],
+      "heuristic_pass": true,
+      "manual_review_required": true,
+      "manual_review": "Check every expected fact, qualifications, contradictions and whether cited passages support the answer."
+    },
+    {
+      "id": "appeal-deadline",
+      "question": "How long do I have to appeal a FEMA decision?",
+      "history": [],
+      "unsupported": false,
+      "reference_sources": [
+        {
+          "slug": "fema-appeals",
+          "file": "data/sources/fema_appeals.txt",
+          "url": "https://www.fema.gov/assistance/individual/after-applying/appeals",
+          "evidence": "If you disagree with FEMA's decision, you may appeal within 60 days of the date of the letter."
+        }
+      ],
+      "expected_facts": [
+        {
+          "fact": "Appeal within 60 days of the date of the decision letter.",
+          "any_keywords": [
+            "60 days",
+            "sixty days"
+          ]
+        },
+        {
+          "fact": "The period starts from the date of the letter.",
+          "any_keywords": [
+            "date",
+            "dated"
+          ]
+        }
+      ],
+      "answer": "You have **60 days** to appeal. The FEMA guidance says that if you disagree with FEMA's decision, you may appeal within 60 days of the date of the letter. [1] The federal regulation uses the same time limit, stating that applicants must file their appeal within 60 days after the date that we notify the applicant of the award or denial of assistance. [2]\n\nSome points to keep in mind:\n\n- The 60 days are counted from the date on your letter, so check that date right away.\n- The documents do not say whether the 60 days counts from the date on the letter or from the day you receive it. Your letter is the best place to confirm this.\n- The letter will be sent to you by email or mail based on your preference selected when you completed your application. [1]\n- Your letter will explain how to appeal. Follow the instructions in your denial letter, not just these general rules.\n\nIf you have questions about your letter or how to file an appeal, the documents say to call the FEMA Helpline at 1-800-621-3362. [1]",
+      "sources": [
+        {
+          "title": "FEMA: Disagreeing with FEMA's Decision (how to appeal)",
+          "url": "https://www.fema.gov/assistance/individual/after-applying/appeals",
+          "snippet": "Disagreeing with FEMA's Decision (how to appeal) Source: FEMA.gov, https://www.fema.gov/assistance/individual/after-applying/appeals (last updated June 26, 2026). U.S. government work. Once FEMA has reviewed your application, the results of the inspection and/or documentation submitted, you will…"
+        },
+        {
+          "title": "44 CFR 206.115: Appeals (federal regulation)",
+          "url": "https://www.ecfr.gov/current/title-44/chapter-I/subchapter-D/part-206/subpart-D/section-206.115",
+          "snippet": "2026). U.S. government work. This is the legal rule behind FEMA's appeal process for the Individuals and Households Program. § 206.115 Appeals. (a) Under the provisions of the Stafford Act, 42 U.S.C. 5189a, applicants for assistance under this subpart may appeal any determination of eligibility for…"
+        }
+      ],
+      "checks": [
+        {
+          "kind": "keyword_heuristic",
+          "expected": "Appeal within 60 days of the date of the decision letter.",
+          "passed": true,
+          "matched_keywords": [
+            "60 days"
+          ]
+        },
+        {
+          "kind": "keyword_heuristic",
+          "expected": "The period starts from the date of the letter.",
+          "passed": true,
+          "matched_keywords": [
+            "date"
+          ]
+        },
+        {
+          "kind": "source_url_overlap",
+          "passed": true,
+          "expected_any_url": [
+            "https://www.fema.gov/assistance/individual/after-applying/appeals"
+          ]
+        }
+      ],
+      "heuristic_pass": true,
+      "manual_review_required": true,
+      "manual_review": "Check every expected fact, qualifications, contradictions and whether cited passages support the answer."
+    }
+  ],
+  "summary": {
+    "total": 2,
+    "answered": 2,
+    "errors": 0,
+    "heuristic_passes": 2,
+    "heuristic_failures": 0,
+    "heuristic_pass_rate": 1.0,
+    "manual_review_required": 2,
+    "accuracy": "Not measured: keyword and URL checks are heuristics; review semantic correctness manually."
+  },
+  "run": {
+    "completed_at": "2026-12-07T19:35:10.842980+00:00",
+    "backend": "https://p7proj3.pythonanywhere.com/api/chat/"
+  }
+}
