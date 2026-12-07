@@ -9,34 +9,95 @@
   <script src="{% static 'chat/chat.js' %}" defer></script>
 </head>
 <body>
-<header><a class="brand" href="/" aria-label="Relay home"><span class="mark" aria-hidden="true">r.</span>relay<span class="brand-note">RECOVERY, TOGETHER</span></a><span class="header-note">A little clarity. A next step.</span>{% if user.is_staff %}<a class="admin-link" href="{% url 'chat:admin_performance' %}">Admin</a>{% endif %}</header>
+<header>
+  <a class="brand" href="/" aria-label="Relay home"><span class="mark" aria-hidden="true">r.</span>relay<span class="brand-note" data-i18n="brandNote">RECOVERY, TOGETHER</span></a>
+  <div class="header-actions">
+    <span class="header-note" data-i18n="headerNote">A little clarity. A next step.</span>
+    <div class="lang-switch" role="group" aria-label="Language">
+      <button type="button" class="lang-btn active" data-lang="en" aria-pressed="true">EN</button>
+      <button type="button" class="lang-btn" data-lang="es" aria-pressed="false">ES</button>
+    </div>
+    {% if user.is_staff %}<a class="admin-link" href="{% url 'chat:admin_performance' %}">Admin</a>{% endif %}
+  </div>
+</header>
   <main>
     <section class="intro" aria-labelledby="page-title">
-      <span class="eyebrow">YOUR RECOVERY COMPANION</span>
-      <h1 id="page-title">Recovery starts<br>with a question.</h1>
-      <p>Ask about disaster recovery assistance, documents, or applications. Take it one step at a time.</p>
-      <div class="privacy"><strong>No account needed.</strong><br>Leave out names, ID numbers, and other private details. Your conversation clears when you refresh or close this page.</div>
+      <span class="eyebrow" data-i18n="introEyebrow">YOUR RECOVERY COMPANION</span>
+      <h1 id="page-title" data-i18n="pageTitle">Recovery starts<br>with a question.</h1>
+      <p data-i18n="introLead">Ask about disaster recovery assistance, documents, or applications. Take it one step at a time.</p>
+      <div class="privacy" data-i18n="privacyBox"><strong>No account needed.</strong><br>Leave out names, ID numbers, and other private details. Your conversation clears when you refresh or close this page.</div>
     </section>
-    <section class="chat-panel" aria-labelledby="chat-heading">
-      <div class="chat-header"><div><span class="eyebrow">LET’S WORK THROUGH IT</span><h2 id="chat-heading">Ask Relay</h2></div><button id="clear" class="quiet" type="button">New chat</button></div>
-      {% if backend_pending %}<p class="notice">Project setup: the answer service is not connected yet. You can test sending a question, but recovery answers are not available.</p>{% endif %}
+    <section class="chat-panel" aria-labelledby="chat-heading" data-feedback-url="{% url 'chat:feedback' %}">
+      <div class="chat-header">
+        <div>
+          <span class="eyebrow" data-i18n="chatEyebrow">LET’S WORK THROUGH IT</span>
+          <h2 id="chat-heading" data-i18n="chatHeading">Ask Relay</h2>
+        </div>
+        <div class="chat-header-actions">
+          <button id="print-chat" class="quiet" type="button" hidden data-i18n="printChat">Print guide</button>
+          <button id="clear" class="quiet" type="button" data-i18n="newChat">New chat</button>
+        </div>
+      </div>
+
+      <div class="filter-bar" role="region" aria-label="Filter sources">
+        <div class="filter-controls">
+          <label class="filter-field">
+            <span data-i18n="disasterLabel">Disaster</span>
+            <select id="filter-disaster" aria-label="Disaster type">
+              <option value="" data-i18n="allDisasters">All disasters</option>
+              {% for value, label in disaster_choices %}
+              <option value="{{ value }}" data-choice-type="disaster">{{ label }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label class="filter-field">
+            <span data-i18n="phaseLabel">Stage</span>
+            <select id="filter-phase" aria-label="Recovery stage">
+              <option value="" data-i18n="allPhases">All stages</option>
+              {% for value, label in phase_choices %}
+              <option value="{{ value }}" data-choice-type="phase">{{ label }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <button id="filter-reset" class="filter-reset" type="button" hidden data-i18n="resetFilters">Reset</button>
+        </div>
+        <span id="filter-badge" class="filter-badge" hidden></span>
+      </div>
+
+      {% if backend_pending %}<p class="notice" data-i18n="backendPending">Project setup: the answer service is not connected yet. You can test sending a question, but recovery answers are not available.</p>{% endif %}
+
       <div id="messages" role="log" aria-live="polite" aria-relevant="additions text" aria-label="Conversation" tabindex="0">
-        <div class="welcome"><span class="mini-mark" aria-hidden="true">r.</span><h3>What would you like help with?</h3><p>Use your own words. You don’t need to know where to start.</p></div>
+        <div class="welcome">
+          <span class="mini-mark" aria-hidden="true">r.</span>
+          <h3 data-i18n="welcomeTitle">What would you like help with?</h3>
+          <p data-i18n="welcomeBody">Use your own words. You don’t need to know where to start.</p>
+        </div>
       </div>
+
       <div id="suggestions" class="suggestions" aria-label="Example questions">
-        <button type="button">What documents might I need after a flood?</button>
-        <button type="button">How do I understand an assistance denial?</button>
+        <button type="button" data-intent="documentation" data-q-en="What documents might I need after a flood?" data-q-es="¿Qué documentos podría necesitar después de una inundación?"><span class="chip-tag" data-i18n="tagDocs">Documents</span><span class="chip-text">What documents might I need after a flood?</span></button>
+        <button type="button" data-intent="appeal" data-q-en="How do I understand an assistance denial?" data-q-es="¿Cómo entiendo una carta de denegación de asistencia?"><span class="chip-tag" data-i18n="tagAppeal">Appeal</span><span class="chip-text">How do I understand an assistance denial?</span></button>
+        <button type="button" data-intent="checklist" data-q-en="What are the steps to apply for FEMA disaster assistance?" data-q-es="¿Cuáles son los pasos para solicitar ayuda por desastre de FEMA?"><span class="chip-tag" data-i18n="tagChecklist">Checklist</span><span class="chip-text">What are the steps to apply for FEMA disaster assistance?</span></button>
+        <button type="button" data-intent="eligibility" data-q-en="Am I eligible if someone in my household is undocumented?" data-q-es="¿Soy elegible si alguien en mi hogar es indocumentado?"><span class="chip-tag" data-i18n="tagEligibility">Eligibility</span><span class="chip-text">Am I eligible if someone in my household is undocumented?</span></button>
+        <button type="button" data-intent="general" data-q-en="Where can I get free legal or in-person help after a disaster?" data-q-es="¿Dónde puedo conseguir ayuda legal gratuita o en persona después de un desastre?"><span class="chip-tag" data-i18n="tagHelp">Get help</span><span class="chip-text">Where can I get free legal or in-person help after a disaster?</span></button>
       </div>
+
+      <div id="followups" class="followups" hidden aria-label="Suggested follow-up questions"></div>
+
       <p id="status" role="status"></p>
+
       <form id="chat-form" action="{% url 'chat:ask' %}" method="post">
         {% csrf_token %}
-        <label for="question">Your question</label>
-        <div class="composer"><textarea id="question" name="question" rows="2" maxlength="2000" placeholder="Tell us what you need help understanding…" required aria-describedby="input-help"></textarea><button id="send" type="submit">Send <span aria-hidden="true">↗</span></button></div>
-        <p id="input-help">Enter to send · Shift + Enter for a new line · Up to 2,000 characters</p>
+        <label for="question" data-i18n="questionLabel">Your question</label>
+        <div class="composer">
+          <textarea id="question" name="question" rows="2" maxlength="2000" placeholder="Tell us what you need help understanding…" required aria-describedby="input-help"></textarea>
+          <button id="send" type="submit"><span data-i18n="sendBtn">Send</span> <span aria-hidden="true">↗</span></button>
+        </div>
+        <p id="input-help" data-i18n="inputHelp">Enter to send · Shift + Enter for a new line · Up to 2,000 characters</p>
       </form>
       <noscript><p class="notice">Enable JavaScript to use this chat.</p></noscript>
     </section>
   </main>
-  <footer>Relay helps you understand recovery information. Assistance decisions are made by the relevant agency.</footer>
+  <footer data-i18n="footerText">Relay helps you understand recovery information. Assistance decisions are made by the relevant agency.</footer>
 </body>
 </html>

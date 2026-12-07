@@ -29,6 +29,20 @@
   {% for label, n in outcomes %}<tr><td>{{ label }}</td><td>{{ n }}</td></tr>{% endfor %}
 </table>
 
+<h2>Answer helpfulness (anonymous user ratings)</h2>
+<div class="cards" style="margin-bottom:1rem">
+  <div class="card"><strong>{{ feedback.total }}</strong>Total ratings</div>
+  <div class="card"><strong>{{ feedback.helpful }}</strong>Helpful</div>
+  <div class="card"><strong>{{ feedback.not_helpful }}</strong>Not helpful</div>
+  <div class="card"><strong>{% if feedback.helpful_rate is None %}—{% else %}{{ feedback.helpful_rate }}%{% endif %}</strong>Helpful rate</div>
+</div>
+{% if feedback.reasons %}
+<table>
+  <tr><th>Reported issue</th><th>Count</th></tr>
+  {% for label, n in feedback.reasons %}<tr><td>{{ label }}</td><td>{{ n }}</td></tr>{% endfor %}
+</table>
+{% endif %}
+
 <h2>Recent failures</h2>
 <table>
   <tr><th>Time (UTC)</th><th>Status</th><th>Error type</th><th>Time to fail (ms)</th></tr>

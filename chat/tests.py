@@ -1,7 +1,7 @@
 import json
 from unittest.mock import patch
 
-from django.test import Client, SimpleTestCase, override_settings
+from django.test import Client, SimpleTestCase, TestCase, override_settings
 
 from .services import get_answer
 
@@ -79,3 +79,108 @@ class ChatTests(SimpleTestCase):
             loader.return_value.return_value = result
             with self.assertRaises(ValueError):
                 get_answer('question', [])
+
+    def test_home_renders_user_facing_controls(self):
+        response = self.client.get('/')
+        self.assertContains(response, 'id="filter-disaster"')
+        self.assertContains(response, 'id="filter-phase"')
+        self.assertContains(response, 'data-lang="es"')
+        self.assertContains(response, 'id="print-chat"')
+        self.assertContains(response, 'data-intent="checklist"')
+        self.assertContains(response, '/api/feedback/')
+
+    @patch('chat.views.get_answer')
+    def test_filters_and_language_forwarded_to_backend(self, answer):
+        answer.return_value = {'answer': 'Respuesta.', 'sources': []}
+        response = self.post({
+            'question': '¿Qué documentos necesito?',
+            'disaster_type': 'flood',
+            'phase': 'recovery',
+            'language': 'es',
+        })
+        self.assertEqual(response.status_code, 200)
+        answer.assert_called_once_with(
+            '¿Qué documentos necesito?',
+            [],
+            disaster_type='flood',
+            phase='recovery',
+            language='es',
+        )
+
+    def test_invalid_filter_or_language_returns_400(self):
+        for payload in (
+            {'question': 'Help?', 'disaster_type': 'meteor'},
+            {'question': 'Help?', 'phase': 'unknown'},
+            {'question': 'Help?', 'language': 'fr'},
+        ):
+            with self.subTest(payload=payload):
+                self.assertEqual(self.post(payload).status_code, 400)
+
+    def test_service_forwards_only_supported_extra_kwargs(self):
+        def two_arg_backend(question, history):
+            return {'answer': f'two:{question}', 'sources': []}
+
+        def filter_backend(question, history, disaster_type=None, phase=None, language='en'):
+            return {'answer': f'{disaster_type}:{phase}:{language}', 'sources': []}
+
+        with patch('chat.services.import_string', return_value=two_arg_backend):
+            self.assertEqual(
+                get_answer('hi', [], disaster_type='flood', phase='recovery', language='es'),
+                {'answer': 'two:hi', 'sources': []},
+            )
+        with patch('chat.services.import_string', return_value=filter_backend):
+            self.assertEqual(
+                get_answer('hi', [], disaster_type='flood', phase='recovery', language='es'),
+                {'answer': 'flood:recovery:es', 'sources': []},
+            )
+
+
+@override_settings(STORAGES={"staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"}})
+class FeedbackTests(TestCase):
+    def post(self, data):
+        return self.client.post('/api/feedback/', json.dumps(data), content_type='application/json')
+
+    def test_helpful_feedback_stored_and_clears_reason(self):
+        from .models import AnswerFeedback
+        response = self.post({'helpful': True, 'reason': 'unclear', 'language': 'es', 'disaster_type': 'flood'})
+        self.assertEqual(response.status_code, 200)
+        row = AnswerFeedback.objects.get()
+        self.assertTrue(row.helpful)
+        self.assertEqual(row.reason, '')
+        self.assertEqual(row.language, 'es')
+        self.assertEqual(row.disaster_type, 'flood')
+
+    def test_not_helpful_feedback_with_reason(self):
+        from .models import AnswerFeedback
+        response = self.post({'helpful': False, 'reason': 'missing_info', 'phase': 'recovery'})
+        self.assertEqual(response.status_code, 200)
+        row = AnswerFeedback.objects.get()
+        self.assertFalse(row.helpful)
+        self.assertEqual(row.reason, 'missing_info')
+        self.assertEqual(row.phase, 'recovery')
+
+    def test_invalid_feedback_payloads_rejected(self):
+        for payload in (
+            {},
+            {'helpful': 'yes'},
+            {'helpful': False, 'reason': 'free text not allowed'},
+            {'helpful': True, 'language': 'de'},
+            {'helpful': True, 'disaster_type': 'invalid'},
+        ):
+            with self.subTest(payload=payload):
+                self.assertEqual(self.post(payload).status_code, 400)
+
+    def test_feedback_requires_csrf(self):
+        client = Client(enforce_csrf_checks=True)
+        self.assertEqual(client.post('/api/feedback/', '{"helpful":true}', content_type='application/json').status_code, 403)
+
+    def test_performance_dashboard_shows_feedback_stats(self):
+        from django.contrib.auth import get_user_model
+        from .models import AnswerFeedback
+        AnswerFeedback.objects.create(helpful=True)
+        AnswerFeedback.objects.create(helpful=False, reason='missing_info')
+        self.client.force_login(get_user_model().objects.create_user('fb_staff', password='pw', is_staff=True))
+        response = self.client.get('/dashboard/performance/')
+        self.assertContains(response, 'Answer helpfulness')
+        self.assertContains(response, '50.0%')
+        self.assertContains(response, 'Missing details')
