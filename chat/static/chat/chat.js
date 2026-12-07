@@ -229,7 +229,7 @@ function applyLanguage(lang) {
     const key = el.dataset.i18n;
     if (key === "pageTitle") {
       el.textContent = "";
-      el.append(copy.pageTitleLine1, document.createElement("br"), copy.pageTitleLine2);
+      el.append(copy.pageTitleLine1, " ", copy.pageTitleLine2);
     } else if (key === "privacyBox") {
       el.textContent = "";
       const strong = document.createElement("strong");
@@ -672,7 +672,11 @@ function addMessage(role, text, sources = []) {
   }
 
   messages.append(article);
-  messages.scrollTop = messages.scrollHeight;
+  // Start long answers at their heading instead of jumping past their content.
+  const top = role === "assistant"
+    ? messages.scrollTop + article.getBoundingClientRect().top - messages.getBoundingClientRect().top - 12
+    : messages.scrollHeight;
+  messages.scrollTo({top, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"});
   return article;
 }
 
@@ -710,6 +714,7 @@ form.addEventListener("submit", async (event) => {
   followupsEl.hidden = true;
   const pendingMessage = addMessage("user", question);
   statusEl.textContent = copy.loading;
+  statusEl.classList.add("is-loading");
   messages.setAttribute("aria-busy", "true");
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 45000);
@@ -748,6 +753,7 @@ form.addEventListener("submit", async (event) => {
     statusEl.textContent = error.name === "AbortError" ? copy.timeoutErr : error.message;
   } finally {
     clearTimeout(timeout);
+    statusEl.classList.remove("is-loading");
     busy = false;
     send.disabled = clear.disabled = input.disabled = false;
     messages.removeAttribute("aria-busy");
