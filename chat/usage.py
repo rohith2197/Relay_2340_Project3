@@ -10,7 +10,7 @@ from django.utils import timezone
 
 from rag.services import answer_completed
 
-from .models import QueryLog
+from .models import AnswerFeedback, QueryLog
 
 logger = logging.getLogger(__name__)
 Outcome = QueryLog.Outcome
@@ -101,3 +101,26 @@ def breakdown_24h():
     counts = dict(qs.values_list("outcome").annotate(n=Count("id")))
     outcomes = [(label, counts.get(value, 0)) for value, label in Outcome.choices]
     return stages, outcomes
+
+
+def feedback_stats():
+    """Aggregate anonymous helpfulness ratings over all recorded feedback."""
+    qs = AnswerFeedback.objects.all()
+    total = qs.count()
+    helpful_count = qs.filter(helpful=True).count()
+    not_helpful_count = total - helpful_count
+    reason_counts = dict(
+        qs.filter(helpful=False).exclude(reason="").values_list("reason").annotate(n=Count("id"))
+    )
+    reasons = [
+        (label, reason_counts.get(value, 0))
+        for value, label in AnswerFeedback.Reason.choices
+        if reason_counts.get(value, 0) > 0
+    ]
+    return {
+        "total": total,
+        "helpful": helpful_count,
+        "not_helpful": not_helpful_count,
+        "helpful_rate": round(100 * helpful_count / total, 1) if total else None,
+        "reasons": reasons,
+    }

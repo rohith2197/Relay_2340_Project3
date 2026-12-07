@@ -9,7 +9,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 
 from .models import QueryLog
-from .usage import breakdown_24h, latency_target_ms, performance_stats
+from .usage import breakdown_24h, feedback_stats, latency_target_ms, performance_stats
 
 
 @staff_member_required
@@ -22,6 +22,7 @@ def performance(request):
         "stats": stats,
         "stages": stages,
         "outcomes": outcomes,
+        "feedback": feedback_stats(),
         "any_slow": any(row["slow"] for row in stats),
         "target_ms": latency_target_ms(),
         "recent_failures": QueryLog.objects.filter(outcome=QueryLog.Outcome.ERROR)[:10],

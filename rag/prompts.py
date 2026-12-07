@@ -96,6 +96,10 @@ _INTENT_PATTERNS = [
         r"\bwhat (?:are|is) the process\b",
         r"\bwalk me through\b",
         r"\bguide me\b",
+        r"\bpasos?\b",
+        r"\blista\b",
+        r"\bqu[eé] (?:debo|tengo que) hacer\b",
+        r"\bc[oó]mo (?:solicito|aplico|empiezo|presento)\b",
     ]),
     ("appeal", [
         r"\bappeal\b",
@@ -105,6 +109,11 @@ _INTENT_PATTERNS = [
         r"\bdenial\b",
         r"\brejected\b",
         r"\bovertur[n]?\b",
+        r"\bapelar\b",
+        r"\bapelaci[oó]n\b",
+        r"\bimpugnar\b",
+        r"\bdenegad[oa]\b",
+        r"\brechazad[oa]\b",
     ]),
     ("eligibility", [
         r"\beligib\w+\b",
@@ -117,6 +126,11 @@ _INTENT_PATTERNS = [
         r"\bundocumented\b",
         r"\bimmigration\b",
         r"\bcitizenship\b",
+        r"\belegib\w+\b",
+        r"\bcalifico\b",
+        r"\brequisitos?\b",
+        r"\bindocumentad[oa]s?\b",
+        r"\bciudadan[ií]a\b",
     ]),
     ("documentation", [
         r"\bdocuments?\b",
@@ -128,8 +142,21 @@ _INTENT_PATTERNS = [
         r"\bno (?:lease|contract|deed|title)\b",
         r"\breplac\w+ (?:my |a )?(?:id|documents?|card)\b",
         r"\bwhat (?:documents?|papers?|proof)\b",
+        r"\bdocumentos?\b",
+        r"\bpapeles\b",
+        r"\bcomprobante\b",
+        r"\bidentificaci[oó]n\b",
+        r"\bperd[ií]\b",
     ]),
 ]
+
+_LANGUAGE_GUIDANCE = {
+    "es": (
+        "Language requirement: Respond in plain, clear everyday Spanish (Español). "
+        "Keep official agency or program names (such as FEMA) clear so the user can recognize them, "
+        "and continue to follow every grounding rule above without adding outside facts."
+    ),
+}
 
 _compiled = [
     (intent, [re.compile(p, re.IGNORECASE) for p in patterns])
@@ -168,5 +195,7 @@ def select_prompt(question, history):
     return _INTENT_TO_GUIDANCE[intent]
 
 
-def build_system_prompt(question, history):
-    return f"{GROUNDING_RULES}\n{select_prompt(question, history)}"
+def build_system_prompt(question, history, *, language="en"):
+    base = f"{GROUNDING_RULES}\n{select_prompt(question, history)}"
+    extra = _LANGUAGE_GUIDANCE.get(language)
+    return f"{base}\n{extra}" if extra else base

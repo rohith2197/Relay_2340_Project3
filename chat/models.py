@@ -32,3 +32,27 @@ class QueryLog(models.Model):
 
     def __str__(self):
         return f"{self.created_at:%Y-%m-%d %H:%M:%S} {self.outcome} {self.response_time_ms}ms"
+
+
+class AnswerFeedback(models.Model):
+    """Anonymous helpfulness rating for an answer. No question or answer text is stored."""
+
+    class Reason(models.TextChoices):
+        MISSING_INFO = "missing_info", "Missing details"
+        UNCLEAR = "unclear", "Hard to understand"
+        OFF_TOPIC = "off_topic", "Off-topic"
+        OTHER = "other", "Other"
+
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    helpful = models.BooleanField(db_index=True)
+    reason = models.CharField(max_length=40, choices=Reason.choices, blank=True)
+    language = models.CharField(max_length=10, default="en")
+    disaster_type = models.CharField(max_length=20, blank=True)
+    phase = models.CharField(max_length=20, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        label = "helpful" if self.helpful else f"not_helpful:{self.reason or 'unspecified'}"
+        return f"{self.created_at:%Y-%m-%d %H:%M:%S} {label}"

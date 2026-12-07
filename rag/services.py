@@ -39,6 +39,23 @@ DECLINED_ANSWER = (
     "Relay's sources."
 )
 
+_NOT_FOUND_BY_LANGUAGE = {
+    "en": NOT_FOUND_ANSWER,
+    "es": (
+        "No encontré información sobre esto en las fuentes de Relay, así que no puedo responderlo con certeza. "
+        "Puedes intentar preguntar de otra forma, o consultar sobre cómo solicitar ayuda, requisitos de elegibilidad, "
+        "documentos necesarios o apelaciones después de una inundación."
+    ),
+}
+
+_DECLINED_BY_LANGUAGE = {
+    "en": DECLINED_ANSWER,
+    "es": (
+        "No puedo ayudar con esa solicitud. Puedo responder preguntas sobre asistencia de recuperación ante desastres "
+        "usando las fuentes de Relay."
+    ),
+}
+
 
 def _ms(start):
     return round((time.perf_counter() - start) * 1000)
@@ -53,12 +70,14 @@ def _finish(outcome, answer, sources, timings, *, retrieved=0, model=""):
     return {"answer": answer, "sources": sources}
 
 
-def answer_question(question, history=None, *, disaster_type=None, phase=None):
+def answer_question(question, history=None, *, disaster_type=None, phase=None, language="en"):
     history = history or []
+    language = language if language in _NOT_FOUND_BY_LANGUAGE else "en"
     timings = {}
 
     start = time.perf_counter()
-    queries = rewrite_queries(question, history)
+    queries = (rewrite_queries(question, history, language=language)
+               if language != "en" else rewrite_queries(question, history))
     timings["rewrite"] = _ms(start)
 
     start = time.perf_counter()
@@ -66,18 +85,19 @@ def answer_question(question, history=None, *, disaster_type=None, phase=None):
                                 disaster_type=disaster_type, phase=phase)
     timings["retrieval"] = _ms(start)
     if not chunks:
-        return _finish("no_match", NOT_FOUND_ANSWER, [], timings)
+        return _finish("no_match", _NOT_FOUND_BY_LANGUAGE[language], [], timings)
 
     start = time.perf_counter()
     try:
-        generated = generate_answer(question, history, chunks)
+        generated = (generate_answer(question, history, chunks, language=language)
+                     if language != "en" else generate_answer(question, history, chunks))
     except GenerationRefused:
         timings["generation"] = _ms(start)
-        return _finish("declined", DECLINED_ANSWER, [], timings, retrieved=len(chunks))
+        return _finish("declined", _DECLINED_BY_LANGUAGE[language], [], timings, retrieved=len(chunks))
     timings["generation"] = _ms(start)
 
     if not generated.sources or not generated.answer:
-        return _finish("ungrounded", NOT_FOUND_ANSWER, [], timings,
+        return _finish("ungrounded", _NOT_FOUND_BY_LANGUAGE[language], [], timings,
                        retrieved=len(chunks), model=generated.model)
     return _finish("answered", generated.answer, generated.sources, timings,
                    retrieved=len(chunks), model=generated.model)

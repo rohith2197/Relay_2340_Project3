@@ -7,6 +7,7 @@ app_name = "chat"
 urlpatterns = [
     path("", views.index, name="index"),
     path("api/chat/", views.ask, name="ask"),
+    path("api/feedback/", views.feedback, name="feedback"),
     path("health/", views.health, name="health"),
     path("dashboard/performance/", admin_views.performance, name="admin_performance"),
     path("dashboard/logs/", admin_views.logs, name="admin_logs"),

@@ -651,3 +651,21 @@ class SelectPromptTests(TestCase):
         self.assertIn("denial letter", system_prompt)
         # Grounding rules should also be present
         self.assertIn("Use only the provided documents", system_prompt)
+
+    def test_spanish_language_adds_spanish_guidance_and_classifies_spanish_intents(self):
+        self.assertEqual(classify_intent("¿Cuáles son los pasos para solicitar ayuda?"), "checklist")
+        self.assertEqual(classify_intent("Mi solicitud fue denegada, ¿puedo apelar?"), "appeal")
+        self.assertEqual(classify_intent("¿Soy elegible si no tengo ciudadanía?"), "eligibility")
+        self.assertEqual(classify_intent("Perdí mis documentos en la inundación"), "documentation")
+        system_es = build_system_prompt("¿Qué documentos necesito?", [], language="es")
+        self.assertIn("Use only the provided documents", system_es)
+        self.assertIn("Spanish", system_es)
+
+    def test_spanish_no_match_returns_spanish_fallback(self):
+        client = FakeClient()
+        with patch("rag.generation.get_client", return_value=client), \
+                override_settings(RELAY_EMBEDDING_API_KEY=""):
+            retrieval.invalidate()
+            result = answer_question("¿Cuál es la mejor pizza?", [], language="es")
+        self.assertEqual(result["sources"], [])
+        self.assertIn("No encontré información", result["answer"])
