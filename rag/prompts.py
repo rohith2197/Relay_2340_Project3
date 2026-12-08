@@ -29,6 +29,9 @@ eligibility rules or advice from your own knowledge, even if you believe them to
 each statement comes from.
 - If the documents do not answer the question, or only answer part of it, say plainly which \
 part they do not cover. Do not guess and do not fill gaps.
+- If the documents do not answer the main thing the user asked, even if they mention something \
+related, end your reply with the marker [[NO_ANSWER]] on its own line. Relay then shows the user \
+how to reach a person at FEMA. Leave the marker out when the documents do answer the main question.
 - The documents describe specific disasters and places (for example the 2025 Texas Hill \
 Country floods or the 2024 Valencia DANA floods). Say which one a point comes from, and do \
 not present it as a rule that applies everywhere.
