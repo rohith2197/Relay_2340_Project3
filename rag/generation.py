@@ -7,6 +7,7 @@ Those annotations, not the model's own say-so, decide which sources are shown.
 """
 import json
 import logging
+import re
 from dataclasses import dataclass, field
 from functools import lru_cache
 
@@ -24,6 +25,12 @@ SNIPPET_CHARS = 300
 REWRITE_TIMEOUT = 8.0
 
 
+# The model ends its reply with this when the documents do not answer the main
+# question (see GROUNDING_RULES). It is removed before the answer is shown.
+NO_ANSWER_MARKER = "[[NO_ANSWER]]"
+_NO_ANSWER_RE = re.compile(r"[ \t]*\[\[NO_ANSWER\]\][ \t]*")
+
+
 class GenerationError(Exception):
     """Claude did not return a usable answer."""
 
@@ -38,6 +45,7 @@ class GeneratedAnswer:
     sources: list = field(default_factory=list)  # [{"title", "url", "snippet"}], in citation-number order
     cited_chunk_ids: list = field(default_factory=list)
     model: str = ""
+    needs_help: bool = False  # the model said the documents do not answer the main question
 
 
 def _setting(name, default):
@@ -192,6 +200,13 @@ def parse_cited_response(content, groups):
     return "".join(parts).strip(), sources, cited_chunk_ids
 
 
+def strip_no_answer_marker(answer):
+    """Remove the no-answer marker; return (clean answer, whether it was there)."""
+    if NO_ANSWER_MARKER not in answer:
+        return answer, False
+    return _NO_ANSWER_RE.sub(" ", answer).strip(), True
+
+
 def generate_answer(question, history, chunks, *, language="en"):
     """Ask Claude to answer from `chunks` only, and return the answer with its cited sources."""
     groups = _group_by_document(chunks)
@@ -217,5 +232,6 @@ def generate_answer(question, history, chunks, *, language="en"):
         raise GenerationError("The answer was cut off by the token limit.")
 
     answer, sources, cited_chunk_ids = parse_cited_response(response.content, groups)
+    answer, needs_help = strip_no_answer_marker(answer)
     return GeneratedAnswer(answer=answer, sources=sources, cited_chunk_ids=cited_chunk_ids,
-                           model=getattr(response, "model", model))
+                           model=getattr(response, "model", model), needs_help=needs_help)

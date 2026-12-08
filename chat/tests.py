@@ -75,6 +75,10 @@ class ChatTests(SimpleTestCase):
     def test_service_contract(self, loader):
         loader.return_value.return_value = {'answer': 'Test answer'}
         self.assertEqual(get_answer('question', []), {'answer': 'Test answer', 'sources': []})
+        loader.return_value.return_value = {'answer': 'Not found', 'show_help': True}
+        self.assertEqual(get_answer('question', []), {'answer': 'Not found', 'sources': [], 'show_help': True})
+        loader.return_value.return_value = {'answer': 'Not found', 'show_help': 'yes'}
+        self.assertEqual(get_answer('question', []), {'answer': 'Not found', 'sources': []})
         for result in ({}, {'answer': ''}, {'answer': 'ok', 'sources': [1]}):
             loader.return_value.return_value = result
             with self.assertRaises(ValueError):

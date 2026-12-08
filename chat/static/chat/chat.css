@@ -80,6 +80,14 @@ footer{max-width:1240px;margin:0 auto;padding:0 36px 28px;font-size:11px;color:#
 .sources li{margin:3px 0}
 .sources li:target{background:#f7f1de;border-radius:4px}
 .sources .snippet{display:block;color:#63756b;font-size:12px}
+.help-card{margin-top:14px;padding:14px 16px;border:1px solid #cfe0d6;border-left:4px solid #25594a;border-radius:10px;background:#f4f8f5}
+.message .help-card .help-title{margin:0;font-size:15px;font-weight:700;color:#1f3d33}
+.message .help-card .help-intro{margin:4px 0 8px;font-size:14px;color:#3d5249}
+.help-card ul{list-style:none;margin:0;padding:0}
+.help-card li{margin:8px 0 0;font-size:14px;line-height:1.4}
+.help-card .help-label{display:block;color:#3d5249}
+.help-card a{font-weight:700;color:#25594a}
+.help-card .help-note{display:block;font-size:12px;color:#63756b}
 .message .message-body strong{font-size:inherit;text-transform:none;letter-spacing:normal}
 
 /* Interactive checklists */

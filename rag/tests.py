@@ -11,7 +11,8 @@ from knowledge.ingestion import ingest_document
 from knowledge.models import Document
 
 from . import embeddings, retrieval, vector_store
-from .generation import _recent_history, build_document_blocks, parse_cited_response, rewrite_queries
+from .generation import (_recent_history, build_document_blocks, parse_cited_response, rewrite_queries,
+                         strip_no_answer_marker)
 from .services import DECLINED_ANSWER, NOT_FOUND_ANSWER, answer_question, answer_completed
 
 APPEALS_TEXT = (
@@ -134,6 +135,12 @@ def text(value, *citations):
 
 
 class GenerationParsingTests(TestCase):
+    def test_no_answer_marker_is_removed_and_reported(self):
+        self.assertEqual(strip_no_answer_marker("Plain answer. [1]"), ("Plain answer. [1]", False))
+        self.assertEqual(strip_no_answer_marker("They don't list shelters. [1]\n\n[[NO_ANSWER]]"),
+                         ("They don't list shelters. [1]", True))
+        self.assertEqual(strip_no_answer_marker("Not covered. [[NO_ANSWER]] [1]"), ("Not covered. [1]", True))
+
     def setUp(self):
         self.groups = [
             [chunk(10, 1, "Appeals guide", "Appeal within 60 days.", 0, "https://example.org/a"),
@@ -261,13 +268,27 @@ class AnswerQuestionTests(KnowledgeBaseMixin, TestCase):
     def test_no_relevant_documents_skips_the_model(self):
         client = FakeClient()
         result, event = self.run_pipeline(client, "What is the best pizza topping?")
-        self.assertEqual(result, {"answer": NOT_FOUND_ANSWER, "sources": []})
+        self.assertEqual(result, {"answer": NOT_FOUND_ANSWER, "sources": [], "show_help": True})
         self.assertEqual(event["outcome"], "no_match")
         self.assertEqual(client.answer_calls, [])
 
+    def test_partial_answer_keeps_sources_and_shows_help(self):
+        client = FakeClient([text("The documents don't list shelters. Ready.gov can help.",
+                                  cite(0, 0, 1, "Send your appeal letter")),
+                             text("\n\n[[NO_ANSWER]]")])
+        result, event = self.run_pipeline(client)
+        self.assertEqual(result["answer"], "The documents don't list shelters. Ready.gov can help. [1]")
+        self.assertEqual(len(result["sources"]), 1)
+        self.assertIs(result["show_help"], True)
+        self.assertEqual(event["outcome"], "answered")
+
+    def test_full_answer_does_not_show_help(self):
+        result, _ = self.run_pipeline(FakeClient([text("Send your appeal within 60 days.", cite(0, 0, 1))]))
+        self.assertNotIn("show_help", result)
+
     def test_uncited_answer_is_treated_as_ungrounded(self):
         result, event = self.run_pipeline(FakeClient([text("Appeals usually take 30 days.")]))
-        self.assertEqual(result, {"answer": NOT_FOUND_ANSWER, "sources": []})
+        self.assertEqual(result, {"answer": NOT_FOUND_ANSWER, "sources": [], "show_help": True})
         self.assertEqual(event["outcome"], "ungrounded")
 
     def test_model_refusal_returns_polite_decline(self):
@@ -307,6 +328,15 @@ class ChatIntegrationTests(KnowledgeBaseMixin, TestCase):
         self.assertEqual(body["answer"], "You can appeal. [1]")
         self.assertEqual(body["sources"][0]["title"], "How to appeal a FEMA decision")
         self.assertEqual(body["sources"][0]["snippet"], "you can appeal the decision")
+        self.assertNotIn("show_help", body)
+
+    def test_chat_endpoint_flags_unanswered_questions_for_the_help_card(self):
+        client = FakeClient()
+        with patch("rag.generation.get_client", return_value=client):
+            response = self.client.post("/api/chat/", json.dumps({"question": "What is the best pizza topping?"}),
+                                        content_type="application/json")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"answer": NOT_FOUND_ANSWER, "sources": [], "show_help": True})
 
 
 # ---------------------------------------------------------------------------

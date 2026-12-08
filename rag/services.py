@@ -4,6 +4,10 @@ Set RELAY_ANSWER_BACKEND=rag.services.answer_question to connect it.
 
     answer_question(question, history) -> {"answer": str, "sources": [{"title", "url", "snippet"}]}
 
+When Relay could not answer from its sources, or Claude says the sources do not
+answer the main question (a partial answer), the result also has
+"show_help": True so the chat page can point the user to a person.
+
 Pipeline: for follow-ups, rewrite the question into a standalone one ->
 hybrid retrieval (embedding vector search + BM25 keywords) over active
 documents -> if nothing relevant, a fixed
@@ -34,6 +38,10 @@ NOT_FOUND_ANSWER = (
     "documents, or appeals after a flood."
 )
 
+# Outcomes where Relay could not answer from its sources: the chat page then
+# shows how to reach FEMA directly ("Talk to a person").
+NEEDS_HELP_OUTCOMES = frozenset({"no_match", "ungrounded"})
+
 DECLINED_ANSWER = (
     "I can't help with that request. I can answer questions about disaster recovery aid using "
     "Relay's sources."
@@ -61,13 +69,16 @@ def _ms(start):
     return round((time.perf_counter() - start) * 1000)
 
 
-def _finish(outcome, answer, sources, timings, *, retrieved=0, model=""):
+def _finish(outcome, answer, sources, timings, *, retrieved=0, model="", needs_help=False):
     timings["total"] = sum(v for k, v in timings.items() if k != "total")
     answer_completed.send(sender=answer_question, outcome=outcome, timings_ms=dict(timings),
                           retrieved_chunks=retrieved, cited_sources=len(sources), model=model)
     logger.info("rag answer outcome=%s retrieved=%d cited=%d timings_ms=%s",
                 outcome, retrieved, len(sources), timings)
-    return {"answer": answer, "sources": sources}
+    result = {"answer": answer, "sources": sources}
+    if needs_help or outcome in NEEDS_HELP_OUTCOMES:
+        result["show_help"] = True
+    return result
 
 
 def answer_question(question, history=None, *, disaster_type=None, phase=None, language="en"):
@@ -100,4 +111,4 @@ def answer_question(question, history=None, *, disaster_type=None, phase=None, l
         return _finish("ungrounded", _NOT_FOUND_BY_LANGUAGE[language], [], timings,
                        retrieved=len(chunks), model=generated.model)
     return _finish("answered", generated.answer, generated.sources, timings,
-                   retrieved=len(chunks), model=generated.model)
+                   retrieved=len(chunks), model=generated.model, needs_help=generated.needs_help)
