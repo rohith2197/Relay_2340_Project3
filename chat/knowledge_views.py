@@ -19,6 +19,10 @@ from django.db import transaction
 from django.shortcuts import redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
+from django.utils.text import slugify
+from knowledge.ingestion import ingest_document, IngestionError
+from knowledge.models import Document
+from knowledge.scraping import fetch_url
 
 from knowledge.models import Chunk, Document
 from rag import retrieval, vector_store
@@ -93,6 +97,40 @@ def knowledge_base(request):
             logger.error("admin: clear_and_reload failed: %s", exc)
             messages.error(request, f"Clear and reload failed: {exc}")
 
+    elif action == "ingest_url":
+        try:
+            url = request.POST.get("url", "").strip()
+            title = request.POST.get("title", "").strip()
+            slug = slugify(title)[:100]
+            raw_text, final_url = fetch_url(url)
+            result = ingest_document(
+                slug=slug, title=title, raw_text=raw_text, source_url=final_url,
+                source_type=Document.SourceType.SCRAPE,
+                disaster_type=request.POST.get("disaster_type", "general"),
+                phase=request.POST.get("phase", "general"),
+            )
+            retrieval.invalidate()
+            messages.success(request, f"{result.status.title()}: {title} ({result.chunk_count} chunks)")
+        except (ValueError, IngestionError) as exc:
+            messages.error(request, f"URL ingestion failed: {exc}")
+
+    elif action == "upload_file":
+        try:
+            f = request.FILES.get("file")
+            title = request.POST.get("title", "").strip() or (f.name if f else "")
+            if not f or not f.name.lower().endswith((".txt", ".md")):
+                raise ValueError("Please upload a .txt or .md file.")
+            result = ingest_document(
+                slug=slugify(title)[:100], title=title,
+                raw_text=f.read().decode("utf-8", errors="ignore"),
+                source_type=Document.SourceType.MANUAL,
+                disaster_type=request.POST.get("disaster_type", "general"),
+                phase=request.POST.get("phase", "general"),
+            )
+            retrieval.invalidate()
+            messages.success(request, f"{result.status.title()}: {title} ({result.chunk_count} chunks)")
+        except (ValueError, IngestionError) as exc:
+            messages.error(request, f"File upload failed: {exc}")
     else:
         messages.error(request, "Unknown action.")
 

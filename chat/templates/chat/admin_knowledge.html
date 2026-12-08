@@ -22,6 +22,26 @@
 <section style="margin-top:2rem">
   <h2>Actions</h2>
 
+  <h2 style="margin-top:2rem">Add a document</h2>
+
+<form method="post" style="margin-top:1rem">
+  {% csrf_token %}
+  <input type="hidden" name="action" value="ingest_url">
+  <input type="url" name="url" placeholder="https://www.fema.gov/..." required>
+  <input type="text" name="title" placeholder="Document title" required>
+  <button type="submit" class="action-btn">🌐 Ingest from URL</button>
+  <span class="muted">Scrapes the page, cleans it, and chunks it.</span>
+</form>
+
+<form method="post" enctype="multipart/form-data" style="margin-top:1rem">
+  {% csrf_token %}
+  <input type="hidden" name="action" value="upload_file">
+  <input type="file" name="file" accept=".txt,.md" required>
+  <input type="text" name="title" placeholder="Title (optional)">
+  <button type="submit" class="action-btn">📄 Upload text file</button>
+  <span class="muted">Upload a .txt or .md file to add it to the knowledge base.</span>
+</form>
+
   <form method="post" onsubmit="return confirm('Reload documents from dataset.json? Existing documents will be updated or left unchanged (not deleted).')">
     {% csrf_token %}
     <input type="hidden" name="action" value="reload">
